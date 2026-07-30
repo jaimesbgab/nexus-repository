@@ -1,0 +1,9 @@
+node_modules/
+coverage/
+*.log
+.DS_Store
+.idea/
+.vscode/
+.env
+
+# dist/ is intentionally committed — GitHub runs the bundled action from it.

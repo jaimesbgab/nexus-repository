@@ -1,0 +1,199 @@
+name: 'Nexus Repository'
+description: 'Upload files to, or download files from, a Sonatype Nexus raw (hosted) repository. Give it a URL, a token and a repository name.'
+
+branding:
+  icon: 'package'
+  color: 'blue'
+
+inputs:
+  mode:
+    description: '`push` to upload local files, `pull` to download repository assets.'
+    required: false
+    default: 'push'
+
+  url:
+    description: |
+      Base URL of the Nexus service, e.g. `https://nexus.example.com`.
+      A full repository URL (`https://nexus.example.com/repository/raw-hosted`) is also accepted.
+    required: false
+    default: ''
+  nexus-url:
+    description: 'Alias for `url`.'
+    required: false
+    default: ''
+
+  repository:
+    description: 'Name of the target raw (hosted) repository, e.g. `raw-hosted`.'
+    required: true
+
+  token:
+    description: |
+      Credential used for authentication. Accepted forms:
+        * `user:password`, or a Nexus user token pair `nameCode:passCode` -> HTTP Basic
+        * the base64 blob copied from the Nexus "Access user token" dialog -> HTTP Basic
+        * anything else -> Bearer token
+      Use `username` + `password` instead if you prefer them split.
+    required: false
+    default: ''
+  username:
+    description: 'Username, when not using `token`.'
+    required: false
+    default: ''
+  password:
+    description: 'Password or user token pass-code, when not using `token`.'
+    required: false
+    default: ''
+
+  files:
+    description: |
+      What to transfer. One or more lines, each a path or a glob (`**` is supported).
+      Lines starting with `!` exclude previously matched paths.
+
+      push: local paths, resolved against `working-directory`. A directory uploads
+            everything inside it, recursively.
+      pull: repository paths. A path with no wildcard means that exact asset, or
+            everything beneath it when it names a directory. Optional when
+            `prefix` or `match` is given.
+    required: false
+    default: ''
+  source:
+    description: 'Alias for `files`.'
+    required: false
+    default: ''
+
+  destination:
+    description: |
+      push: directory inside the repository, e.g. `myapp/1.2.3`. Defaults to the repository root.
+      pull: local directory to write into, resolved against `working-directory`. Defaults to `.`.
+    required: false
+    default: ''
+
+  prefix:
+    description: 'pull only. Only consider assets under this repository path, e.g. `myapp`.'
+    required: false
+    default: ''
+
+  match:
+    description: 'pull only. Regular expression the repository path must match.'
+    required: false
+    default: ''
+
+  latest:
+    description: |
+      pull only. Keep only the newest version group — the distinct path segment
+      directly below `prefix`. Assets sitting straight under the prefix are each
+      their own group, so this then means "the newest single asset".
+    required: false
+    default: 'false'
+
+  latest-by:
+    description: |
+      pull only. How `latest` ranks version groups:
+        * `name`     - highest name, compared so that 1.10.0 beats 1.9.0.
+                       Deterministic, and unaffected by when things were uploaded.
+        * `modified` - newest asset timestamp reported by Nexus. Use this when
+                       group names do not sort meaningfully, such as commit SHAs.
+    required: false
+    default: 'name'
+
+  filename:
+    description: 'Override the transferred file name. Only valid when exactly one file matches.'
+    required: false
+    default: ''
+
+  strip-prefix:
+    description: |
+      Path prefix removed from every file before building its target path.
+      push: defaults to the deepest directory shared by the `files` patterns, so
+            `files: dist/**` uploads `dist/app.js` as `app.js`.
+      pull: defaults to `prefix`, or to the literal part of the `files` patterns.
+    required: false
+    default: ''
+
+  flatten:
+    description: 'Transfer every file directly into `destination`, discarding its directory structure.'
+    required: false
+    default: 'false'
+
+  if-exists:
+    description: |
+      What to do when the target already exists: `overwrite`, `skip` or `fail`.
+      Checked for every file before the first byte is transferred, so `fail`
+      leaves both sides untouched.
+    required: false
+    default: 'overwrite'
+
+  content-type:
+    description: 'push only. Content type sent with every upload. `auto` derives it from the file extension.'
+    required: false
+    default: 'auto'
+
+  verify:
+    description: 'Check the transferred size afterwards, and fail on a mismatch.'
+    required: false
+    default: 'true'
+
+  concurrency:
+    description: 'How many files to transfer in parallel (1-16).'
+    required: false
+    default: '4'
+
+  retries:
+    description: 'Retry attempts per file for network errors and 5xx/408/429 responses.'
+    required: false
+    default: '3'
+
+  retry-delay:
+    description: 'Seconds before the first retry. Doubles on each subsequent attempt.'
+    required: false
+    default: '3'
+
+  timeout:
+    description: 'Socket inactivity timeout in seconds for a single request. `0` means no timeout.'
+    required: false
+    default: '120'
+
+  working-directory:
+    description: 'Directory local paths are resolved against.'
+    required: false
+    default: '.'
+
+  fail-if-empty:
+    description: 'Fail when nothing matches.'
+    required: false
+    default: 'true'
+
+  insecure:
+    description: |
+      Skip TLS certificate verification. Only for self-signed internal hosts —
+      prefer pointing `NODE_EXTRA_CA_CERTS` at your CA bundle instead.
+    required: false
+    default: 'false'
+
+  dry-run:
+    description: 'Log what would be transferred without sending or writing anything.'
+    required: false
+    default: 'false'
+
+  summary:
+    description: 'Append a table of transferred assets to the job summary.'
+    required: false
+    default: 'true'
+
+outputs:
+  count:
+    description: 'Number of assets transferred.'
+  skipped:
+    description: 'Number of assets skipped because they already existed (`if-exists: skip`).'
+  base-url:
+    description: 'Repository URL the assets were transferred to or from.'
+  urls:
+    description: 'Newline-separated URLs of the transferred assets.'
+  paths:
+    description: 'Newline-separated repository paths of the transferred assets.'
+  local-paths:
+    description: 'Newline-separated local paths written. Pull only; empty when pushing.'
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'
